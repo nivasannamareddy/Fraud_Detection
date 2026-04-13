@@ -1,0 +1,8 @@
+data/creditcard.csv
+outputs/*.pkl
+outputs/*.png
+outputs/*.csv
+__pycache__/
+*.pyc
+.DS_Store
+.env
