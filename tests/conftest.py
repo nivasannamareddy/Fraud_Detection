@@ -1,5 +1,13 @@
+import sys
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from api.app import app
 
 @pytest.fixture
@@ -17,5 +25,5 @@ def sample_transaction():
         "V16": -0.47, "V17": 0.21, "V18": 0.03, "V19": 0.40, "V20": 0.25,
         "V21": -0.02, "V22": 0.28, "V23": -0.11, "V24": 0.07, "V25": 0.13,
         "V26": -0.19, "V27": 0.13, "V28": -0.02,
-        "threshold": 0.3
+        "threshold": 0.05
     }

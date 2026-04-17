@@ -37,7 +37,7 @@ from src.evaluation import (
 )
 from src.explainability import (
     plot_feature_importance, compute_shap_values,
-    plot_shap_summary, plot_shap_waterfall
+    plot_shap_summary, plot_shap_waterfall, summarize_shap_drivers
 )
 from src.drift import ks_drift_test, psi_report, plot_drift
 
@@ -251,13 +251,20 @@ plot_feature_importance(xgb_tuned, X_test.columns.tolist(),
                         model_name="XGBoost Tuned",
                         save_path=f"{OUTPUTS}/09_feature_importance.png")
 
-# Use a sample for SHAP (full dataset is slow)
-X_shap_sample = X_test.sample(500, random_state=42)
+# Use a stratified sample for SHAP so we always include fraud cases
+fraud_sample_size = min(50, int((y_test == 1).sum()))
+legit_sample_size = 500 - fraud_sample_size
+fraud_shap_sample = X_test[y_test == 1].sample(fraud_sample_size, random_state=42)
+legit_shap_sample = X_test[y_test == 0].sample(legit_sample_size, random_state=42)
+X_shap_sample = pd.concat([fraud_shap_sample, legit_shap_sample]).sort_index()
 explainer, shap_values = compute_shap_values(xgb_tuned, X_shap_sample, "XGBoost Tuned")
 
 plot_shap_summary(shap_values, X_shap_sample,
                   model_name="XGBoost Tuned",
                   save_path=f"{OUTPUTS}/10_shap_summary.png")
+
+driver_summary = summarize_shap_drivers(shap_values, X_shap_sample, top_n=5)
+driver_summary.to_csv(f"{OUTPUTS}/10b_shap_driver_summary.csv", index=False)
 
 # Explain a single fraud prediction
 fraud_indices = X_shap_sample.index[y_test.loc[X_shap_sample.index] == 1]

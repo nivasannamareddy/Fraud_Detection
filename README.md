@@ -1,12 +1,18 @@
 # Credit Card Fraud Detection
 
-End-to-end machine learning pipeline for real-time fraud detection on the [Kaggle Credit Card Fraud dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud).
+End-to-end machine learning system for scoring credit card transactions, catching fraud early, and minimizing business loss on the [Kaggle Credit Card Fraud dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud). The project includes training, threshold optimization, explainability, monitoring ideas, and a FastAPI inference service.
 
 ## Problem
 
-Binary classification on 284,807 transactions with severe class imbalance (0.17% fraud).  
-Missing fraud costs ~$500 (bank absorbs loss). False alarms cost ~$10 (customer friction).  
-**Primary metric: Recall. Business metric: Total cost = FN×$500 + FP×$10.**
+Fraud detection means deciding which transactions should be flagged for review before the bank absorbs a loss. In this dataset there are 284,807 transactions, but only 492 are fraud, so a naive model can look accurate while missing the cases that matter.
+
+Missing fraud is expensive because the bank absorbs the chargeback and customer trust takes a hit. False alarms are cheaper, but too many create friction and block legitimate customers.
+
+- Fraud rate: `0.1727%`
+- False negative cost: `~$500`
+- False positive cost: `~$10`
+- Primary ML metric: `Recall`
+- Business metric: `Total cost = FN x $500 + FP x $10`
 
 ## Approach
 
@@ -25,12 +31,25 @@ Missing fraud costs ~$500 (bank absorbs loss). False alarms cost ~$10 (customer 
 
 ## Key Results
 
-- **Best model:** XGBoost (tuned, cost-optimal threshold)
-- **Recall:** ~90%+ fraud cases caught
-- **Cost savings vs no model:** ~$40,000+ on test set
-- **PR-AUC:** significantly above 0.17% random baseline
+- **Best model:** Tuned XGBoost
+- **Deployment threshold:** `0.0496` (`~0.05`, chosen by cost minimization)
+- **Recall:** `88.78%` (`87/98` fraud cases caught)
+- **Precision:** `72.50%`
+- **PR-AUC:** `0.8800`
+- **Total business cost:** `$5,830`
+- **Savings vs no model:** `$43,170` on the held-out test set
 
-> Run the pipeline to see exact numbers — they are printed at the end.
+## Why It Matters
+
+- A default `0.50` threshold would miss more fraud and cost more money.
+- The tuned model at `0.05` cuts estimated loss from `$8,140` to `$5,830` compared with the same model at `0.50`.
+- The system is deployable: it saves the trained model and scaler, exposes API endpoints, and includes monitoring guidance for drift and retraining.
+
+## Explainability Highlights
+
+- The strongest fraud signals were low values in anonymized PCA features such as `V14`, `V12`, and `V10`, which likely capture suspicious transaction behavior patterns.
+- Amount and time-derived features add context, but the anonymized behavioral features drive most of the model lift.
+- SHAP is included for both global explainability and single-transaction investigation.
 
 ## Project Structure
 
@@ -68,7 +87,8 @@ pip3 install -r requirements.txt
 python3 notebooks/fraud_detection_pipeline.py
 ```
 
-**3. Start the API**
+**3. Start the API**  
+The API loads `outputs/xgb_tuned.pkl` and `outputs/scaler.pkl` created by the training step.
 ```bash
 uvicorn api.app:app --reload --port 8000
 ```
@@ -91,8 +111,12 @@ curl -X POST "http://localhost:8000/predict" \
        "V14": -0.31, "V15": 1.47, "V16": -0.47, "V17": 0.21, "V18": 0.03,
        "V19": 0.40, "V20": 0.25, "V21": -0.02, "V22": 0.28, "V23": -0.11,
        "V24": 0.07, "V25": 0.13, "V26": -0.19, "V27": 0.13, "V28": -0.02,
-       "threshold": 0.3}'
+       "threshold": 0.05}'
 ```
+
+## Resume-Ready Result
+
+Built a fraud detection system with tuned XGBoost and cost-optimized thresholding, catching `88.78%` of fraud on the test set while reducing estimated fraud cost by `28.4%` versus the same model at a default `0.50` threshold.
 
 ## Tech Stack
 

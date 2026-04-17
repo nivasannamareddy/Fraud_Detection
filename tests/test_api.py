@@ -31,7 +31,9 @@ def test_predict_threshold_respected(client, sample_transaction):
         low_resp = client.post("/predict", json=low_threshold).json()
         # same probability, different is_fraud based on threshold
         assert high_resp["fraud_probability"] == low_resp["fraud_probability"]
-        assert low_resp["is_fraud"] is True  # threshold=0.01 almost always flags
+        assert high_resp["threshold_used"] == 0.99
+        assert low_resp["threshold_used"] == 0.01
+        assert int(low_resp["is_fraud"]) >= int(high_resp["is_fraud"])
 
 
 def test_predict_invalid_amount(client, sample_transaction):

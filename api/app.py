@@ -6,7 +6,7 @@ import uuid
 import logging
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional
 import joblib
@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 # ─── Load model and scaler at startup ────────────────────────────────────────
 MODEL_PATH = os.getenv("MODEL_PATH", "outputs/xgb_tuned.pkl")
 SCALER_PATH = os.getenv("SCALER_PATH", "outputs/scaler.pkl")
+DEFAULT_THRESHOLD = float(os.getenv("DEFAULT_THRESHOLD", "0.05"))
 
 from dataclasses import dataclass, field
 from typing import Any
@@ -68,8 +69,12 @@ class TransactionRequest(BaseModel):
     V16: float; V17: float; V18: float; V19: float; V20: float
     V21: float; V22: float; V23: float; V24: float; V25: float
     V26: float; V27: float; V28: float
-    threshold: Optional[float] = Field(0.3, ge=0.01, le=0.99,
-        description="Classification threshold. Lower = more sensitive to fraud.")
+    threshold: Optional[float] = Field(
+        DEFAULT_THRESHOLD,
+        ge=0.01,
+        le=0.99,
+        description="Classification threshold. Defaults to the cost-optimized production threshold.",
+    )
 
 
 class FraudResponse(BaseModel):
@@ -92,7 +97,7 @@ def health_check():
 def predict_fraud(transaction: TransactionRequest):
     """
     Score a single transaction for fraud probability.
-    Threshold defaults to 0.3 (tuned for high recall in production).
+    Threshold defaults to the cost-optimized production setting (0.05).
     """
     request_id = str(uuid.uuid4())
 
@@ -104,7 +109,11 @@ def predict_fraud(transaction: TransactionRequest):
     threshold = data.pop("threshold")
 
     # Scale Amount and Time
-    scaled = state.scaler.transform([[data['Amount'], data['Time']]])[0]
+    scaled_inputs = pd.DataFrame(
+        [[data["Amount"], data["Time"]]],
+        columns=["Amount", "Time"],
+    )
+    scaled = state.scaler.transform(scaled_inputs)[0]
 
     # Engineer same features as training
     amount_log = np.log1p(data['Amount'])
