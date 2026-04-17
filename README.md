@@ -114,9 +114,26 @@ curl -X POST "http://localhost:8000/predict" \
        "threshold": 0.05}'
 ```
 
-## Resume-Ready Result
+## Results
 
 Built a fraud detection system with tuned XGBoost and cost-optimized thresholding, catching `88.78%` of fraud on the test set while reducing estimated fraud cost by `28.4%` versus the same model at a default `0.50` threshold.
+
+<p align="center">
+  <img src="docs/images/threshold_optimization.png" alt="Threshold optimization curve" width="48%" />
+  <img src="docs/images/confusion_matrix.png" alt="Confusion matrix for tuned XGBoost" width="48%" />
+</p>
+
+<p align="center">
+  <img src="docs/images/pr_curves.png" alt="Precision-recall curves for all models" width="48%" />
+  <img src="docs/images/shap_summary.png" alt="SHAP summary plot for tuned XGBoost" width="48%" />
+</p>
+
+These visuals show the full story:
+
+- The threshold optimization curve justifies deploying at `~0.05` instead of the default `0.50`.
+- The confusion matrix makes the fraud-caught versus false-alarm tradeoff easy to explain.
+- The precision-recall curve highlights why tuned XGBoost is the strongest model for an imbalanced fraud dataset.
+- The SHAP summary adds explainability so the model is not just accurate, but interpretable.
 
 ## Tech Stack
 
